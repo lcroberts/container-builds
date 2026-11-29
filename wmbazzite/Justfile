@@ -89,6 +89,8 @@ sudoif command *args:
 build $target_image=image_name $tag=default_tag:
     #!/usr/bin/env bash
 
+    set -eoux pipefail
+
     BUILD_ARGS=()
     if [[ -z "$(git status -s)" ]]; then
         BUILD_ARGS+=("--build-arg" "SHA_HEAD_SHORT=$(git rev-parse --short HEAD)")
@@ -99,6 +101,57 @@ build $target_image=image_name $tag=default_tag:
         --pull=newer \
         --tag "${target_image}:${tag}" \
         .
+
+# Rechunk the image with rpm-ostree for smaller delta updates.
+# Ported from ublue-os/image-template.
+ostree-rechunk $target_image=image_name $tag=default_tag:
+    #!/usr/bin/env bash
+
+    set -xeuo pipefail
+
+    # Use the already-built local image to avoid pulling from a remote registry
+    RPM_OSTREE_CHUNKER_IMAGE="localhost/${target_image}:${tag}"
+
+    GRAPHROOT="$(podman info --format '{{ '{{.Store.GraphRoot}}' }}')"
+
+    LABEL_ARGS=()
+    if [[ -n "${LABELS:-}" ]]; then
+        while IFS= read -r label; do
+            [[ -z "$label" ]] && continue
+            # --bootc already adds this label
+            [[ "$label" == "containers.bootc=1" ]] && continue
+            LABEL_ARGS+=("--label" "$label")
+        done <<< "${LABELS}"
+    fi
+
+    podman run --rm --pull=never --privileged \
+      --mount=type=image,src="${target_image}:${tag}",target=/rpm-ostree \
+      --mount=type=bind,src=${GRAPHROOT},target=/run/host-container-storage,rw \
+      --mount=type=tmpfs,target=/run/rpm-ostree-storage \
+      --entrypoint /usr/bin/rpm-ostree \
+      "${RPM_OSTREE_CHUNKER_IMAGE}" \
+      compose build-chunked-oci \
+      "${LABEL_ARGS[@]}" \
+      --max-layers 127 \
+      --format-version=2 \
+      --bootc \
+      --rootfs /rpm-ostree \
+      --output "containers-storage:[overlay@/run/host-container-storage+/run/rpm-ostree-storage]localhost/${target_image}:${tag}"
+
+# Tag the image with all generated build tags
+tag-images $target_image=image_name $tag=default_tag tags="":
+    #!/usr/bin/env bash
+
+    set -eoux pipefail
+
+    IMAGE=$(podman inspect ${target_image}:${tag} | jq -r .[].Id)
+    podman untag ${IMAGE}
+
+    for tag in {{ tags }}; do
+        podman tag $IMAGE "${target_image}:${tag}"
+    done
+
+    podman images
 
 # Command: _rootful_load_image
 # Description: This script checks if the current user is root or running under sudo. If not, it attempts to resolve the image tag using podman inspect.
@@ -292,7 +345,6 @@ spawn-vm rebuild="0" type="qcow2" ram="6G":
       --network-user-mode \
       --vsock=false --pass-ssh-key=false \
       -i ./output/**/*.{{ type }}
-
 
 # Runs shell check on all Bash scripts
 lint:
