@@ -113,19 +113,19 @@ EOF
         blueman
     dnf5 copr disable -y lionheartp/Hyprland
 
-    # Dank Material Shell Stuff
-    dnf5 copr enable -y avengemedia/dms
-    dnf5 copr enable -y avengemedia/danklinux
+    # Dux Modular Shell Stuff
+    dnf5 copr enable -y duxlabs/dux-repo
+    dnf5 copr enable -y duxlabs/dms
     dnf5 install -y \
         quickshell \
         dms \
-        dgop \
-        dms-greeter \
-        danksearch \
+        dux-gop \
+        dux-greeter \
+        dux-search \
         ghostty \
         matugen
-    dnf5 copr disable -y avengemedia/dms
-    dnf5 copr disable -y avengemedia/danklinux
+    dnf5 copr disable -y duxlabs/dux-repo
+    dnf5 copr disable -y duxlabs/dms
 }
 
 install-kmonad() {
