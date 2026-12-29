@@ -122,6 +122,10 @@ EOF
         dux-gop \
         dux-greeter \
         dux-search \
+        dux-files \
+        dux-calendar \
+        dux-edit \
+        dux-icons \
         ghostty \
         matugen
     dnf5 copr disable -y duxlabs/dux-repo
