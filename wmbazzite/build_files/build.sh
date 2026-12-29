@@ -20,9 +20,7 @@ dnf5 install -y \
     tuned-ppd \
     cups-pk-helper \
     firewall-config \
-    gtk-murrine-engine \
     adw-gtk3-theme \
-    kvantum \
     qt6ct \
     zathura \
     kitty \

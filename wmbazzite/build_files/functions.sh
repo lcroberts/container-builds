@@ -105,12 +105,9 @@ EOF
         xdg-desktop-portal-hyprland \
         hyprland-contrib \
         hyprland-guiutils \
-        network-manager-applet \
         wl-clipboard \
         brightnessctl \
-        playerctl \
-        pavucontrol \
-        blueman
+        playerctl
     dnf5 copr disable -y lionheartp/Hyprland
 
     # Dux Modular Shell Stuff
